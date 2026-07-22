@@ -14,16 +14,20 @@
 - **WHEN** `docker/README.md` is read
 - **THEN** it states `25565/tcp` is the only publicly exposed game port and that `25566/tcp` (Fabric backend) is private/internal-only
 
-### Requirement: Panel HTTPS access model defaults to WireGuard-only with an opt-in hybrid mode
-`docker/README.md` SHALL document two access options for the panel: (A) WireGuard-only, the default; and (B) hybrid public HTTPS via an external reverse proxy, explicitly opt-in — matching the Notion "modo híbrido é o padrão recomendado: painel público somente se clientes precisarem acessá-lo" guidance.
+### Requirement: Panel HTTPS is public via the panel's own bundled Caddy, with no external reverse proxy
+`docker/README.md` SHALL document that the panel's `80`/`443` are published on the host's public interface, with TLS terminated automatically by the Caddy webserver bundled in the official Pelican Panel image — no separate/external reverse proxy service is used. WireGuard remains the exclusive path for SSH, the Wings API, PostgreSQL, and Redis.
 
-#### Scenario: README documents both panel access options
+#### Scenario: README documents public panel access with no external proxy
 - **WHEN** `docker/README.md` is read
-- **THEN** it describes option A (WireGuard-only administration, no public `80`/`443`) as the default and option B (public HTTPS via reverse proxy, WireGuard still required for SSH/Wings/DB/cache) as an explicit opt-in
+- **THEN** it states the panel is reachable publicly on `80`/`443`, TLS is handled by the panel container's own built-in Caddy (automatic Let's Encrypt via HTTP-01), and no external NGINX/Caddy reverse-proxy service fronts it
 
-### Requirement: Compose default port bindings do not contradict the documented topology
-The panel service's port bindings SHALL be consistent with the WireGuard-first default: any public HTTPS binding must be presented as an opt-in override, not the unconditional default in the checked-in Compose file.
+#### Scenario: README documents the domain/DNS prerequisite for HTTP-01
+- **WHEN** `docker/README.md` is read
+- **THEN** it states that `APP_URL`'s domain must resolve publicly to the panel host and that port `80` must be reachable for Let's Encrypt's HTTP-01 challenge to succeed at issuance and renewal
+
+### Requirement: Compose default port bindings match the public-panel topology
+The panel service's port bindings SHALL publish `80/tcp` and `443/tcp` on the host by default, consistent with the documented public-access model — these are not restricted to the WireGuard interface.
 
 #### Scenario: Panel Compose file matches documented default
-- **WHEN** `docker/services/panel/docker-compose.yml`'s default `ports:`/network configuration is compared against `docker/README.md`
-- **THEN** the default behavior matches what the README documents as the default access mode (WireGuard-only), with any public exposure clearly marked as an opt-in variant in both files
+- **WHEN** `docker/services/panel/docker-compose.yml`'s default `ports:` configuration is compared against `docker/README.md`
+- **THEN** both show `80/tcp` and `443/tcp` published on the host's public interface (not scoped to a WireGuard-only IP), matching what the README documents as the default access mode

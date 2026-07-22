@@ -9,7 +9,7 @@ The current `docker/` stack (`ghcr.io/blueprintframework/hydrodactyl:latest` pan
 - Pin the cache image from the floating `redis:alpine` to `redis:7-alpine`.
 - Add a new `wings` service definition for the ARM64 game-node host: API bound to the WireGuard interface only, SFTP (`2022/tcp`) disabled by default, no ports published to the host's public interface.
 - Remove all `pterodactyl` naming left over from the old stack (compose project name, `/srv/pterodactyl` volume paths, `DB_USERNAME=pterodactyl` default) — rename to `pelican`.
-- Rewrite `docker/README.md` to document the two-host topology (panel-01 control plane vs. game-01 game node) and the WireGuard-first administrative access model, with public hybrid HTTPS as an explicitly opt-in secondary option.
+- Rewrite `docker/README.md` to document the two-host topology (panel-01 control plane vs. game-01 game node). Panel HTTPS is public by default (`80`/`443` on the host, TLS terminated by the Caddy webserver bundled in the official Pelican Panel image, no external reverse proxy) — WireGuard remains the exclusive path for SSH, the Wings API, PostgreSQL, and Redis. *(Revised after this change had already landed: WireGuard-only panel access was tried first, but the runbook's own "06. DNS, TLS e modos de acesso" page confirmed Let's Encrypt's HTTP-01 challenge can't work without public exposure, and DNS-01 would have required a custom Caddy build. The operator decided public exposure via the panel's built-in Caddy is simpler and sufficient.)*
 - Update `docker/.env.example` for Postgres credentials and separate DB users/passwords per service; remove MariaDB-specific variables.
 - Pin every image to an explicit version (no `:latest`, no floating tags anywhere in the stack), consistent with the "no auto-update initially" decision.
 
@@ -18,7 +18,7 @@ The current `docker/` stack (`ghcr.io/blueprintframework/hydrodactyl:latest` pan
 ### New Capabilities
 - `pelican-panel-stack`: Docker Compose service definitions for the control-plane host — Pelican Panel, PostgreSQL 16, Redis 7 — replacing the Hydrodactyl/MariaDB stack.
 - `wings-node-stack`: Docker Compose/service definition for the Wings daemon on the ARM64 game-node host, network-bound to WireGuard, with SFTP disabled and no public ports.
-- `network-access-topology`: The enforced/documented exposure model — what is public (Velocity `25565/tcp`, panel HTTPS only in the opt-in hybrid mode) vs. WireGuard-only (SSH, Wings API, PostgreSQL, Redis) vs. disabled by default (Wings SFTP).
+- `network-access-topology`: The enforced/documented exposure model — what is public (Velocity `25565/tcp`; panel HTTPS `80`/`443` via the panel's built-in Caddy, no external proxy) vs. WireGuard-only (SSH, Wings API, PostgreSQL, Redis) vs. disabled by default (Wings SFTP).
 
 ### Modified Capabilities
 _None — no specs exist yet in `openspec/specs/`._

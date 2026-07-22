@@ -20,10 +20,10 @@ echo "Política padrão: negar toda entrada, permitir toda saída."
 echo
 echo "Regras a aplicar:"
 echo "  - 22/tcp   (SSH)        somente via ${WG_INTERFACE}"
-echo "  - 443/tcp  (Painel)     somente via ${WG_INTERFACE}"
 echo "  - 5432/tcp (PostgreSQL) somente via ${WG_INTERFACE}"
 echo "  - 6379/tcp (Redis)      somente via ${WG_INTERFACE}"
-echo "Nenhuma porta pública é aberta neste host."
+echo "  - 80/tcp   (Painel)     público (desafio Let's Encrypt HTTP-01)"
+echo "  - 443/tcp  (Painel)     público (HTTPS)"
 echo
 read -r -p "Confirma a aplicação dessas regras em ${WG_INTERFACE}? [y/N] " confirm
 if [[ "${confirm}" != "y" && "${confirm}" != "Y" ]]; then
@@ -35,9 +35,10 @@ ufw default deny incoming
 ufw default allow outgoing
 
 ufw allow in on "${WG_INTERFACE}" to any port 22 proto tcp comment 'SSH via WireGuard'
-ufw allow in on "${WG_INTERFACE}" to any port 443 proto tcp comment 'Painel via WireGuard'
 ufw allow in on "${WG_INTERFACE}" to any port 5432 proto tcp comment 'PostgreSQL via WireGuard'
 ufw allow in on "${WG_INTERFACE}" to any port 6379 proto tcp comment 'Redis via WireGuard'
+ufw allow 80/tcp comment 'Painel - Let''s Encrypt HTTP-01'
+ufw allow 443/tcp comment 'Painel - HTTPS publico'
 
 echo
 echo "Regras adicionadas. Revise com 'ufw status verbose' antes de confirmar o enable."

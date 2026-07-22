@@ -3,11 +3,12 @@ services:
     image: 'ghcr.io/pelican-dev/panel:${PELICAN_PANEL_VERSION:?defina PELICAN_PANEL_VERSION no .env}'
     restart: unless-stopped
     ports:
-      # Padrão: painel só responde pela interface WireGuard (opção A do runbook).
-      # Para o modo híbrido (opção B — HTTPS público via proxy reverso), veja o README:
-      # o proxy roda fora deste compose e encaminha para ${WIREGUARD_IP}:443.
-      - '${WIREGUARD_IP:?defina WIREGUARD_IP no .env}:80:80'
-      - '${WIREGUARD_IP:?defina WIREGUARD_IP no .env}:443:443'
+      # Painel público (opção B do runbook): 80/443 no host, TLS automático via o Caddy
+      # embutido na própria imagem (Let's Encrypt HTTP-01). Sem proxy reverso externo —
+      # ver docker/README.md. SSH, Wings API, PostgreSQL e Redis continuam exclusivos da
+      # WireGuard.
+      - '80:80'
+      - '443:443'
     links:
       - database
       - cache
@@ -19,13 +20,17 @@ services:
       - '${DATA_PATH:-/srv/pelican}/plugins:/var/www/html/plugins'
     environment:
       # -- Panel --
+      # APP_URL precisa ser um domínio público de verdade (https://painel.exemplo.com),
+      # resolvendo para o IP público deste host — o Caddy embutido usa esse valor para
+      # emitir o certificado via Let's Encrypt HTTP-01 (porta 80 precisa estar alcançável
+      # pela internet na emissão e em cada renovação).
       APP_URL: '${APP_URL:-http://example.com}'
       APP_DEBUG: 'false'
       APP_ENV: 'production'
       # Lista de timezones válidas: http://php.net/manual/en/timezones.php
       APP_TIMEZONE: '${APP_TIMEZONE:-UTC}'
       APP_SERVICE_AUTHOR: '${APP_SERVICE_AUTHOR:-noreply@example.com}'
-      # Defina LE_EMAIL no .env (não vazio) para gerar certificado SSL via Let's Encrypt.
+      # Defina LE_EMAIL no .env (não vazio) para receber avisos de renovação do Let's Encrypt.
       LE_EMAIL: '${LE_EMAIL:-}'
       XDG_DATA_HOME: '/pelican-data'
 

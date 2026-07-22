@@ -45,3 +45,13 @@
 - [x] 7.2 Run `docker compose -f docker/services/wings/docker-compose.yml config` standalone to confirm the Wings service is independently valid
 - [x] 7.3 Re-check each requirement in `openspec/changes/migrate-to-pelican-wings/specs/*/spec.md` against the final files (no `pterodactyl`/`hydrodactyl` naming, no floating tags, no public Wings/SSH/DB/cache ports)
 - [x] 7.4 Run `openspec validate migrate-to-pelican-wings` before archiving
+
+## 8. Revert panel to public HTTPS (no WireGuard restriction, no external proxy)
+
+- [x] 8.1 `docker/services/panel/docker-compose.yml`: change `ports:` from `${WIREGUARD_IP}:80:80` / `${WIREGUARD_IP}:443:443` back to plain `80:80` / `443:443`, remove the now-inapplicable WireGuard-binding comment
+- [x] 8.2 `firewall/panel-01.sh`: add public (unscoped) `ufw allow` rules for `80/tcp` and `443/tcp`; keep `22/tcp`, `5432/tcp`, `6379/tcp` scoped to `$WG_INTERFACE`; update the printed rule summary and comments accordingly
+- [x] 8.3 `docker/README.md`: rewrite the "Acesso administrativo" section — panel is public via its own bundled Caddy (no external reverse proxy), WireGuard still exclusive for SSH/Wings API/PostgreSQL/Redis; update the ports table's "Painel HTTPS" row to "Internet"; remove/replace the now-obsolete "opção B com proxy reverso" instructions
+- [x] 8.4 `docker/.env.example`: update the `APP_URL`/`LE_EMAIL` comments to state the domain must resolve publicly and port `80` must be reachable for Let's Encrypt HTTP-01 to succeed; remove any comment implying WireGuard-only is the default for the panel
+- [x] 8.5 Re-validate `docker compose config` (root) reflects public `80`/`443` for the panel service
+- [x] 8.6 Re-check the revised requirements in `specs/network-access-topology/spec.md` against the final files
+- [x] 8.7 Run `openspec validate migrate-to-pelican-wings` again before committing

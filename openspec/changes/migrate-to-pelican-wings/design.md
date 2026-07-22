@@ -43,7 +43,16 @@ Notion: "Fixar versões do painel, Wings e imagens Docker" and "Não habilitar a
 Compose `name:`, default `DATA_PATH` (`/srv/pterodactyl` → `/srv/pelican`), `DB_USERNAME` default (`pterodactyl` → `pelican`). Notion decision: "Usar Pelican com Wings, em vez do Pterodactyl Panel original com Wings" — the naming should reflect that, not just the image.
 
 ### 5. Wings service has no published host ports by default
-Per the ports table, Wings API (`8080/tcp`) is WireGuard-reachable only and SFTP (`2022/tcp`) starts disabled. The compose service binds Wings to the container network without a `ports:` publish; the operator relies on the WireGuard interface routing directly to the host, consistent with option A ("Somente WireGuard") being the default administrative path. Public HTTPS for the panel (option B, hybrid) is documented in the README as an opt-in variant using an external reverse proxy (NGINX/Caddy) that the operator adds — not baked into the default compose.
+Per the ports table, Wings API (`8080/tcp`) is WireGuard-reachable only and SFTP (`2022/tcp`) starts disabled. The compose service binds Wings to the container network without a `ports:` publish; the operator relies on the WireGuard interface routing directly to the host, consistent with WireGuard being the exclusive administrative path for SSH, the Wings API, PostgreSQL, and Redis. This part of the decision is unchanged by decision #6 below — only the panel's own HTTPS port is affected.
+
+### 6. Panel HTTPS is public via its own bundled Caddy, not WireGuard-only, and not behind an external proxy
+*(Revised after the change below had already landed and been applied.)* The original version of this design bound the panel's `80`/`443` to the WireGuard IP by default (WireGuard-only, "option A"), with public hybrid HTTPS documented as an opt-in external-reverse-proxy variant ("option B") that was never actually implemented.
+
+While working through TLS for that WireGuard-only setup, the runbook's own "06. DNS, TLS e modos de acesso" page surfaced a hard blocker: the official `ghcr.io/pelican-dev/panel` image runs Caddy internally, which attempts Let's Encrypt via the **HTTP-01** challenge as soon as `LE_EMAIL` is set — and per the runbook itself, "o desafio HTTP-01 não funciona se o painel não estiver acessível pela Internet." The documented alternatives for staying WireGuard-only were DNS-01 (which, for Cloudflare, would require compiling a custom Caddy binary with the `caddy-dns/cloudflare` plugin via `xcaddy` and switching the panel service from `image:` to a local `build:`), a private CA, or an existing corporate certificate.
+
+Faced with that complexity, the operator chose the simpler path: expose the panel publicly (option B) and let the panel's own bundled Caddy handle HTTPS automatically via standard HTTP-01 — no DNS-01, no custom image build, no separate reverse-proxy service. WireGuard remains the exclusive path for SSH, the Wings API, PostgreSQL, and Redis; only the panel's web port changes.
+
+Alternative considered and rejected: adding a separate external reverse proxy (NGINX/Caddy) in front of the panel. Rejected as redundant — the vendor image's own Caddy already terminates TLS and serves the app in one process; a second proxy would add a component to maintain without adding capability.
 
 ## Risks / Trade-offs
 
@@ -51,6 +60,8 @@ Per the ports table, Wings API (`8080/tcp`) is WireGuard-reachable only and SFTP
 - **[Risk]** Leaving Pelican/Wings versions as unset placeholders means `docker compose up` fails fast if the operator hasn't filled `.env` → **Mitigation**: intentional — matches the existing pattern in this repo (`MYSQL_PASSWORD:?defina...`) of required, non-defaulted env vars for anything security- or version-sensitive.
 - **[Risk]** Wings requires more than a simple container in real deployments (privileged access to run game-server containers, Docker socket access) → **Mitigation**: out of scope to fully productionize in this change; the Wings compose service is scaffolded per official docs' Docker install method and flagged for hardening in step "08. Hardening e validação" of the runbook, not solved here.
 - **[Risk]** No automated way to keep this docker/ IaC in sync with the Notion page if it changes again → **Mitigation**: none automated; rely on periodic manual re-checks (as done in this conversation) since Notion is the declared source of truth for production.
+- **[Risk]** Publishing `80`/`443` publicly means the panel — still beta software — is directly internet-reachable, a larger attack surface than WireGuard-only → **Mitigation**: this is an explicit, informed trade-off the operator chose over the added complexity of DNS-01/custom builds; WireGuard still gates everything else (SSH, Wings API, DB, cache), limiting blast radius if the panel itself is compromised. Revisit if/when DNS-01 or a private CA becomes worth the effort.
+- **[Risk]** Let's Encrypt's HTTP-01 challenge requires `APP_URL`'s domain to resolve publicly to this host and port `80` to be reachable at issuance/renewal time → **Mitigation**: document this requirement plainly in `docker/README.md`; domain/DNS setup is still one of the pending runbook items and must be resolved before the panel can obtain a certificate.
 
 ## Migration Plan
 

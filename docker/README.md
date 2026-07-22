@@ -34,30 +34,31 @@ docker/
 
 ## Acesso administrativo
 
-WireGuard já está configurado e é o único caminho de administração. Duas opções para o
-painel:
+WireGuard já está configurado e é o caminho exclusivo para SSH, API do Wings, PostgreSQL e
+Redis — isso não muda independente do modo de acesso do painel.
 
-### A. Somente WireGuard (padrão deste compose)
-- O serviço `panel` publica `80`/`443` **apenas** no IP WireGuard do host (`WIREGUARD_IP`
-  no `.env`), nunca na interface pública.
-- HTTPS usa certificado por DNS-01, CA privada ou certificado previamente emitido.
-- Menor superfície de ataque — use esta opção a menos que clientes precisem acessar o
-  painel diretamente.
+O **painel é público** (opção B do runbook): `80`/`443` ficam publicados na interface pública
+do host, e o Caddy já embutido na imagem oficial do Pelican termina o TLS automaticamente via
+Let's Encrypt (desafio HTTP-01) — sem proxy reverso externo na frente.
 
-### B. HTTPS público com proxy reverso (opt-in)
-- Rode um NGINX/Caddy **fora deste compose**, na interface pública do host, encaminhando
-  para `${WIREGUARD_IP}:443`.
-- Não altere o bind do serviço `panel` para `0.0.0.0` — mantenha-o restrito à WireGuard e
-  deixe o proxy reverso ser a única borda pública.
-- Wings, SSH, PostgreSQL e Redis continuam acessíveis somente pela WireGuard em qualquer
-  um dos dois modos.
+Pré-requisitos para o certificado sair certo:
+- `APP_URL` precisa ser um domínio público de verdade, resolvendo para o IP público deste
+  host (domínio ainda pendente — ver `.env.example`).
+- A porta `80/tcp` precisa estar alcançável pela internet tanto na emissão quanto em cada
+  renovação do certificado (o desafio HTTP-01 não funciona sem isso).
+
+> Alternativa não usada aqui: manter o painel só na WireGuard (opção A do runbook) exigiria
+> DNS-01 ou uma CA privada, já que o HTTP-01 não funciona sem exposição pública — isso foi
+> avaliado e descartado por complexidade (DNS-01 exigiria compilar um Caddy customizado com
+> plugin de DNS). Ver `openspec/changes/migrate-to-pelican-wings/design.md`, decisão 6.
 
 ## Portas e exposição
 
 | Serviço | Porta | Exposição |
 |---|---|---|
 | WireGuard | `51820/udp` | Internet, com chaves autorizadas (já configurado, fora deste repo) |
-| Painel HTTPS | `443/tcp` | WireGuard (padrão) ou Internet via proxy reverso, opção B |
+| Painel HTTPS | `443/tcp` | Internet — Caddy embutido no painel, sem proxy externo |
+| Painel HTTP | `80/tcp` | Internet — só para o desafio Let's Encrypt HTTP-01 |
 | SSH | `22/tcp` | WireGuard |
 | Wings API | `8080/tcp` | WireGuard |
 | Wings SFTP | `2022/tcp` | Desativado por padrão |
@@ -76,7 +77,8 @@ arquivos separados, então a variável de ambiente assume esse papel.
 ```bash
 cd docker
 cp .env.example .env
-# edite .env: WIREGUARD_IP, POSTGRES_PASSWORD, PELICAN_PANEL_VERSION, APP_URL, etc.
+# edite .env: POSTGRES_PASSWORD, PELICAN_PANEL_VERSION, APP_URL (domínio público real), etc.
+# WIREGUARD_IP não é usado pelo painel (agora público) — só pelo Wings, no game-01.
 
 docker compose up -d
 ```
