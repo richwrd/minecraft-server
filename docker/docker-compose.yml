@@ -1,13 +1,17 @@
-name: pterodactyl
+name: pelican
 
 # ------------------------------------------------------------------------------------------
-# Orquestrador
+# Orquestrador — host do painel (panel-01)
 #
 # Este arquivo não define serviços diretamente: ele inclui os arquivos de cada serviço em
 # services/<serviço>/docker-compose.yml. Cada um é independente e pode ser mantido/versionado
 # separadamente. Segredos e configs variáveis (senhas, URLs, etc.) vêm do arquivo .env
 # (veja .env.example) e são compartilhados entre os arquivos incluídos via substituição de
 # variáveis (${VAR}), já que YAML anchors não funcionam entre arquivos separados.
+#
+# Cobre somente o plano de controle (painel + banco + cache). O Wings roda no host do nó
+# de jogos (game-01), separado — veja services/wings/docker-compose.yml, que não é incluído
+# aqui de propósito.
 #
 # Requer Docker Compose v2.20+ (suporte a `include:`).
 # ------------------------------------------------------------------------------------------
@@ -19,7 +23,7 @@ include:
 
 networks:
   default:
-    name: pterodactyl
+    name: pelican
     ipam:
       config:
         - subnet: 172.20.0.0/16

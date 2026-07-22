@@ -1,4 +1,4 @@
 services:
   cache:
-    image: redis:alpine
+    image: redis:7-alpine
     restart: always

@@ -1,0 +1,49 @@
+# ------------------------------------------------------------------------------------------
+# Serviço Wings — roda no nó de jogos (game-01), separado do host do painel (panel-01).
+#
+# Não é incluído pelo docker-compose.yml raiz. Suba isoladamente no host do nó:
+#   cd docker/services/wings
+#   cp ../../.env.example ../../.env   # se ainda não existir
+#   docker compose up -d
+#
+# Segue a topologia do host de config/dados padrão da documentação oficial do Wings
+# (/etc/pelican, /var/lib/pelican, ...) em vez do padrão DATA_PATH usado pelo painel —
+# são os caminhos que o próprio Wings espera encontrar no host.
+# ------------------------------------------------------------------------------------------
+
+services:
+  wings:
+    image: 'ghcr.io/pelican-dev/wings:${WINGS_VERSION:?defina WINGS_VERSION no .env}'
+    restart: always
+    networks:
+      - wings0
+    ports:
+      # API do Wings — somente pela interface WireGuard, nunca pública.
+      - '${WIREGUARD_IP:?defina WIREGUARD_IP no .env}:8080:8080'
+      # SFTP do Wings — desativado inicialmente (decisão do runbook). Para habilitar,
+      # descomente e mantenha restrito à WireGuard:
+      # - '${WIREGUARD_IP}:2022:2022'
+    tty: true
+    environment:
+      TZ: '${APP_TIMEZONE:-UTC}'
+      WINGS_UID: '${WINGS_UID:-988}'
+      WINGS_GID: '${WINGS_GID:-988}'
+      WINGS_USERNAME: '${WINGS_USERNAME:-pelican}'
+    volumes:
+      - '/var/run/docker.sock:/var/run/docker.sock'
+      - '/var/lib/docker/containers/:/var/lib/docker/containers/'
+      - '/etc/pelican/:/etc/pelican/'
+      - '/var/lib/pelican/:/var/lib/pelican/'
+      - '/var/log/pelican/:/var/log/pelican/'
+      - '/tmp/pelican/:/tmp/pelican/'
+      - '/etc/ssl/certs:/etc/ssl/certs:ro'
+
+networks:
+  wings0:
+    name: wings0
+    driver: bridge
+    ipam:
+      config:
+        - subnet: '172.21.0.0/16'
+    driver_opts:
+      com.docker.network.bridge.name: wings0

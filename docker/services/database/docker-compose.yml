@@ -1,13 +1,15 @@
 services:
   database:
-    image: mariadb:10.5
+    image: postgres:16-alpine
     restart: always
-    command: --default-authentication-plugin=mysql_native_password
     volumes:
-      - '${DATA_PATH:-/srv/pterodactyl}/database:/var/lib/mysql'
+      - '${DATA_PATH:-/srv/pelican}/database:/var/lib/postgresql/data'
     environment:
-      MYSQL_DATABASE: 'panel'
-      MYSQL_USER: '${DB_USERNAME:-pterodactyl}'
+      POSTGRES_DB: '${POSTGRES_DB:-pelican}'
+      POSTGRES_USER: '${POSTGRES_USER:-pelican}'
       # Compartilhada com o painel (DB_PASSWORD) através do .env — não duplique o valor.
-      MYSQL_PASSWORD: '${MYSQL_PASSWORD:?defina MYSQL_PASSWORD no .env}'
-      MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env}'
+      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}'
+      # TODO: quando o VeloAuth for implantado (fora do escopo deste repositório — roda
+      # como servidor/egg gerenciado pelo Wings), criar o banco e o usuário `veloauth`
+      # separados neste mesmo Postgres, conforme decisão do runbook Notion. Não criar
+      # antecipadamente: mantenha isso como pendência até o serviço existir de fato.
