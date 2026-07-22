@@ -1,0 +1,25 @@
+name: pterodactyl
+
+# ------------------------------------------------------------------------------------------
+# Orquestrador
+#
+# Este arquivo não define serviços diretamente: ele inclui os arquivos de cada serviço em
+# services/<serviço>/docker-compose.yml. Cada um é independente e pode ser mantido/versionado
+# separadamente. Segredos e configs variáveis (senhas, URLs, etc.) vêm do arquivo .env
+# (veja .env.example) e são compartilhados entre os arquivos incluídos via substituição de
+# variáveis (${VAR}), já que YAML anchors não funcionam entre arquivos separados.
+#
+# Requer Docker Compose v2.20+ (suporte a `include:`).
+# ------------------------------------------------------------------------------------------
+
+include:
+  - services/database/docker-compose.yml
+  - services/cache/docker-compose.yml
+  - services/panel/docker-compose.yml
+
+networks:
+  default:
+    name: pterodactyl
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

@@ -1,0 +1,13 @@
+services:
+  database:
+    image: mariadb:10.5
+    restart: always
+    command: --default-authentication-plugin=mysql_native_password
+    volumes:
+      - '${DATA_PATH:-/srv/pterodactyl}/database:/var/lib/mysql'
+    environment:
+      MYSQL_DATABASE: 'panel'
+      MYSQL_USER: '${DB_USERNAME:-pterodactyl}'
+      # Compartilhada com o painel (DB_PASSWORD) através do .env — não duplique o valor.
+      MYSQL_PASSWORD: '${MYSQL_PASSWORD:?defina MYSQL_PASSWORD no .env}'
+      MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env}'

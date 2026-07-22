@@ -1,0 +1,48 @@
+services:
+  panel:
+    image: ghcr.io/blueprintframework/hydrodactyl:latest
+    restart: always
+    ports:
+      - '80:80'
+      - '443:443'
+    links:
+      - database
+      - cache
+    volumes:
+      - '${DATA_PATH:-/srv/pterodactyl}/var/:/app/var/'
+      - '${DATA_PATH:-/srv/pterodactyl}/nginx/:/etc/nginx/http.d/'
+      - '${DATA_PATH:-/srv/pterodactyl}/certs/:/etc/letsencrypt/'
+      - '${DATA_PATH:-/srv/pterodactyl}/logs/:/app/storage/logs'
+    environment:
+      # -- Panel --
+      APP_URL: '${APP_URL:-http://example.com}'
+      # Lista de timezones válidas: http://php.net/manual/en/timezones.php
+      APP_TIMEZONE: '${APP_TIMEZONE:-UTC}'
+      APP_SERVICE_AUTHOR: '${APP_SERVICE_AUTHOR:-noreply@example.com}'
+      APP_ENV: 'production'
+      APP_ENVIRONMENT_ONLY: 'false'
+      # Defina LE_EMAIL no .env (não vazio) para gerar certificado SSL via Let's Encrypt.
+      LE_EMAIL: '${LE_EMAIL:-}'
+
+      # -- Database (mesma senha do serviço database, vinda do .env) --
+      DB_CONNECTION: 'mariadb'
+      DB_HOST: 'database'
+      DB_PORT: '3306'
+      DB_USERNAME: '${DB_USERNAME:-pterodactyl}'
+      DB_PASSWORD: '${MYSQL_PASSWORD:?defina MYSQL_PASSWORD no .env}'
+
+      # -- Cache / Sessão / Fila --
+      CACHE_DRIVER: 'redis'
+      SESSION_DRIVER: 'redis'
+      QUEUE_DRIVER: 'redis'
+      REDIS_HOST: 'cache'
+      HASHIDS_LENGTH: 8
+
+      # -- Mail --
+      MAIL_FROM: '${MAIL_FROM:-noreply@example.com}'
+      MAIL_DRIVER: '${MAIL_DRIVER:-smtp}'
+      MAIL_HOST: '${MAIL_HOST:-mail}'
+      MAIL_PORT: '${MAIL_PORT:-1025}'
+      MAIL_USERNAME: '${MAIL_USERNAME:-}'
+      MAIL_PASSWORD: '${MAIL_PASSWORD:-}'
+      MAIL_ENCRYPTION: '${MAIL_ENCRYPTION:-true}'
