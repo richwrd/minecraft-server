@@ -1,7 +1,9 @@
 ## ADDED Requirements
 
-### Requirement: panel-01 firewall denies by default and allows only WireGuard-scoped admin/backend traffic
-The `firewall/panel-01.sh` script SHALL set a default-deny-incoming policy and allow SSH (`22/tcp`), the panel (`443/tcp`), PostgreSQL (`5432/tcp`), and Redis (`6379/tcp`) only on the WireGuard interface — no rule may allow these ports from any other source.
+### Requirement: panel-01 firewall denies by default, scopes admin/backend traffic to WireGuard, and allows the panel publicly
+The `firewall/panel-01.sh` script SHALL set a default-deny-incoming policy; allow SSH (`22/tcp`), PostgreSQL (`5432/tcp`), and Redis (`6379/tcp`) only on the WireGuard interface; and allow the panel's `80/tcp` and `443/tcp` publicly (unscoped), since the panel is exposed to the internet with TLS terminated by its own bundled Caddy (Let's Encrypt HTTP-01) — no external reverse proxy.
+
+*(Revised: an earlier version of this requirement also scoped `443/tcp` to the WireGuard interface, matching a WireGuard-only panel design that was superseded — see `openspec/changes/migrate-to-pelican-wings/design.md`, decision 6.)*
 
 #### Scenario: Default policy is deny incoming
 - **WHEN** `firewall/panel-01.sh` is inspected
@@ -9,11 +11,11 @@ The `firewall/panel-01.sh` script SHALL set a default-deny-incoming policy and a
 
 #### Scenario: Admin and backend ports are scoped to the WireGuard interface
 - **WHEN** `firewall/panel-01.sh` is inspected
-- **THEN** the rules for `22/tcp`, `443/tcp`, `5432/tcp`, and `6379/tcp` are all scoped to the WireGuard interface variable (e.g. `ufw allow in on "$WG_INTERFACE" ...`) and none of them is a bare/global allow
+- **THEN** the rules for `22/tcp`, `5432/tcp`, and `6379/tcp` are all scoped to the WireGuard interface variable (e.g. `ufw allow in on "$WG_INTERFACE" ...`) and none of them is a bare/global allow
 
-#### Scenario: No public ports on panel-01
+#### Scenario: Panel ports are public
 - **WHEN** `firewall/panel-01.sh` is inspected
-- **THEN** it contains no `ufw allow` rule that is unscoped to the WireGuard interface (i.e. no port is opened to the public internet)
+- **THEN** it contains unscoped (public) `ufw allow` rules for `80/tcp` and `443/tcp`, and no other port has an unscoped rule
 
 ### Requirement: game-01 firewall allows only Velocity publicly, everything else via WireGuard or closed
 The `firewall/game-01.sh` script SHALL set a default-deny-incoming policy, allow SSH (`22/tcp`) and the Wings API (`8080/tcp`) only on the WireGuard interface, allow Velocity (`25565/tcp`) publicly, and add no rule for Wings SFTP (`2022/tcp`) or the Fabric backend (`25566/tcp`).

@@ -7,13 +7,19 @@ The exposure model these scripts must enforce is already documented in `docker/R
 | Serviço | Porta | Host | Exposição |
 |---|---|---|---|
 | SSH | 22/tcp | ambos | WireGuard |
-| Painel HTTPS | 443/tcp | panel-01 | WireGuard |
+| Painel HTTPS | 443/tcp | panel-01 | público (Caddy embutido, sem proxy externo) |
+| Painel HTTP | 80/tcp | panel-01 | público (só desafio Let's Encrypt HTTP-01) |
 | PostgreSQL | 5432/tcp | panel-01 | WireGuard |
 | Redis | 6379/tcp | panel-01 | WireGuard |
 | Wings API | 8080/tcp | game-01 | WireGuard |
 | Wings SFTP | 2022/tcp | game-01 | desativado |
 | Velocity | 25565/tcp | game-01 | público |
 | Fabric backend | 25566/tcp | game-01 | privado (só Velocity) |
+
+> Nota: `docker/README.md` mudou depois que este documento foi escrito pela primeira vez —
+> o painel deixou de ser WireGuard-only e passou a ser público (ver
+> `openspec/changes/migrate-to-pelican-wings/design.md`, decisão 6). A tabela acima e as
+> regras abaixo já refletem essa mudança.
 
 ## Goals / Non-Goals
 
@@ -56,7 +62,7 @@ Rather than an explicit `ufw deny`, simply not adding an allow rule is sufficien
 1. Land the two scripts and README in this repository (no live host affected).
 2. Operator reviews `firewall/panel-01.sh`, confirms `WG_INTERFACE` matches the real interface name, runs it on `panel-01` with console access available as a fallback.
 3. Operator repeats for `firewall/game-01.sh` on `game-01`.
-4. Verification (runbook step 08): from outside WireGuard, confirm only `25565/tcp` responds on `game-01` and nothing responds on `panel-01`; from inside WireGuard, confirm SSH/panel/Wings API/DB/cache all respond as expected.
+4. Verification (runbook step 08): from outside WireGuard, confirm only `25565/tcp` responds on `game-01`, and only `80/tcp`+`443/tcp` respond on `panel-01`; from inside WireGuard, confirm SSH/PostgreSQL/Redis on `panel-01` and SSH/Wings API on `game-01` all respond as expected.
 
 ## Open Questions
 

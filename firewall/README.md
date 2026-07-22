@@ -5,7 +5,7 @@ exposição). Aplicam a mesma tabela de portas já documentada em `docker/README
 
 | Script | Host | O que faz |
 |---|---|---|
-| `panel-01.sh` | Plano de controle (painel + banco + cache) | Nega tudo por padrão; libera SSH, painel, PostgreSQL e Redis só pela WireGuard |
+| `panel-01.sh` | Plano de controle (painel + banco + cache) | Nega tudo por padrão; libera SSH, PostgreSQL e Redis só pela WireGuard; libera `80/tcp`/`443/tcp` (painel) publicamente |
 | `game-01.sh` | Nó de jogos ARM64 (Wings) | Nega tudo por padrão; libera SSH e API do Wings só pela WireGuard; libera `25565/tcp` (Velocity) publicamente; não libera SFTP (`2022/tcp`) nem o backend Fabric (`25566/tcp`) |
 
 ## Pré-requisitos
@@ -38,7 +38,8 @@ sudo ufw status verbose
 | Serviço | Porta | Host | Exposição |
 |---|---|---|---|
 | SSH | `22/tcp` | ambos | WireGuard |
-| Painel HTTPS | `443/tcp` | panel-01 | WireGuard |
+| Painel HTTPS | `443/tcp` | panel-01 | público (Caddy embutido, sem proxy externo) |
+| Painel HTTP | `80/tcp` | panel-01 | público (só desafio Let's Encrypt HTTP-01) |
 | PostgreSQL | `5432/tcp` | panel-01 | WireGuard |
 | Redis | `6379/tcp` | panel-01 | WireGuard |
 | Wings API | `8080/tcp` | game-01 | WireGuard |
@@ -52,8 +53,8 @@ Containers Docker manipulam `iptables`/`nftables` diretamente e podem, em certas
 configurações, tornar uma porta publicada acessível mesmo com regra de `ufw` negando —
 `ufw` sozinho não é garantia contra isso. Depois que Wings e os eggs (Velocity, Fabric etc.)
 estiverem no ar, valide de fora da WireGuard que só `25565/tcp` responde em `game-01` e que
-nada responde em `panel-01` — isso faz parte da etapa 08 (Hardening e validação) do runbook,
-não deste script.
+só `80/tcp`/`443/tcp` respondem em `panel-01` (nada de `5432`/`6379`/`22` público) — isso faz
+parte da etapa 08 (Hardening e validação) do runbook, não deste script.
 
 ## Fora de escopo
 

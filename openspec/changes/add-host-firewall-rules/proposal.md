@@ -4,7 +4,7 @@ The docker migration (`migrate-to-pelican-wings`) defined and documented which p
 
 ## What Changes
 
-- Add a `ufw`-based firewall script for `panel-01` (control plane): default deny incoming, allow WireGuard admin access to SSH/panel/Postgres/Redis, no public ports beyond WireGuard itself.
+- Add a `ufw`-based firewall script for `panel-01` (control plane): default deny incoming, allow WireGuard admin access to SSH/Postgres/Redis, allow the panel publicly on `80`/`443` (its bundled Caddy terminates TLS, no external proxy — see `migrate-to-pelican-wings` decision 6). *(Revised after this proposal was first written and applied, when the panel's access model changed from WireGuard-only to public.)*
 - Add a separate `ufw`-based firewall script for `game-01` (game node): default deny incoming, allow WireGuard admin access to SSH/Wings API, allow public `25565/tcp` (Velocity) only, Wings SFTP (`2022/tcp`) and the Fabric backend (`25566/tcp`) not opened.
 - Document, in a new `firewall/README.md`, which script runs on which host, the order of operations (WireGuard must already be up), and how to verify the rules match the ports table.
 - No automation to apply these remotely — scripts are meant to be reviewed and run manually (or via the operator's own provisioning tool) on each host, consistent with the runbook's "instalação manual" decision.
@@ -12,7 +12,7 @@ The docker migration (`migrate-to-pelican-wings`) defined and documented which p
 ## Capabilities
 
 ### New Capabilities
-- `host-firewall-rules`: ufw configuration for `panel-01` and `game-01` enforcing the documented exposure model (WireGuard-only admin/backend ports, `25565/tcp` as the sole public game port, SFTP and Fabric backend closed).
+- `host-firewall-rules`: ufw configuration for `panel-01` and `game-01` enforcing the documented exposure model (WireGuard-only admin/backend ports; the panel's `80`/`443` and `25565/tcp` Velocity as the public ports; SFTP and Fabric backend closed).
 
 ### Modified Capabilities
 _None._
